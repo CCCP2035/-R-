@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Учёт деталей на складе</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: "Segoe UI", Tahoma, Geneva, Verdana, sans-serif;
+    }
+
+    body {
+      background-color: #f0f2f5;
+      padding: 25px;
+      color: #333;
+    }
+
+    .workspace {
+      display: flex;
+      gap: 25px;
+      align-items: flex-start;
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    .window {
+      background: #fff;
+      border: 1px solid #b5b5b5;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    }
+
+    .window-header {
+      background: #fff;
+      border-bottom: 1px solid #e0e0e0;
+      padding: 8px 14px;
+      font-size: 13px;
+      color: #555;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      user-select: none;
+    }
+
+    .window-controls {
+      letter-spacing: 6px;
+      color: #888;
+      font-size: 12px;
+    }
+
+    .form-window {
+      width: 400px;
+      flex-shrink: 0;
+    }
+
+    .form-body {
+      padding: 22px;
+    }
+
+    .form-row {
+      display: flex;
+      align-items: center;
+      margin-bottom: 14px;
+    }
+
+    .form-row label {
+      width: 135px;
+      color: #e69d24;
+      font-weight: 600;
+      font-size: 15px;
+    }
+
+    .form-row input {
+      flex: 1;
+      padding: 7px 10px;
+      border: 1px solid #ccc;
+      background-color: #fdecc8;
+      color: #9e6300;
+      font-weight: 600;
+      font-size: 14px;
+      outline: none;
+    }
+
+    .form-row input:focus {
+      border-color: #f7941d;
+      background-color: #fff6e3;
+    }
+
+    .form-row input[type="date"] {
+      background-color: #fff;
+      color: #222;
+      font-weight: 500;
+    }
+
+    .btn-group {
+      display: flex;
+      gap: 12px;
+      margin-top: 22px;
+    }
+
+    .btn {
+      flex: 1;
+      padding: 10px 8px;
+      background-color: #f7941d;
+      color: #fff;
+      border: none;
+      font-weight: 700;
+      font-size: 13px;
+      text-transform: uppercase;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+
+    .btn:hover {
+      background-color: #e0800d;
+    }
+
+    .btn-add {
+      background-color: #2e8b57;
+    }
+
+    .btn-add:hover {
+      background-color: #246e45;
+    }
+
+    .btn-delete {
+      background-color: #d9534f;
+    }
+
+    .btn-delete:hover {
+      background-color: #c9302c;
+    }
+
+    .hint {
+      margin-top: 14px;
+      font-size: 12px;
+      color: #777;
+      line-height: 1.4;
+    }
+
+    .table-window {
+      flex: 1;
+      overflow-x: auto;
+    }
+
+    .toolbar {
+      padding: 10px 14px;
+      background: #fafafa;
+      border-bottom: 1px solid #e0e0e0;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 15px;
+    }
+
+    .search-input {
+      padding: 6px 10px;
+      border: 1px solid #ccc;
+      width: 260px;
+      font-size: 13px;
+    }
+
+    .totals {
+      font-size: 13px;
+      font-weight: 600;
+      color: #444;
+    }
+
+    .totals span {
+      color: #e69d24;
+      margin-left: 4px;
+      margin-right: 12px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+
+    th, td {
+      border: 1px solid #d9d9d9;
+      padding: 7px 10px;
+      text-align: left;
+    }
+
+    th {
+      background-color: #f4f4f4;
+      font-weight: 600;
+      color: #333;
+    }
+
+    tbody tr {
+      cursor: pointer;
+    }
+
+    tbody tr:hover {
+      background-color: #fff8eb;
+    }
+
+    tbody tr.selected {
+      background-color: #0078d7;
+      color: #fff;
+    }
+
+    .row-indicator {
+      width: 24px;
+      text-align: center;
+      background-color: #f4f4f4;
+      color: #333;
+      font-weight: bold;
+    }
+
+    @media (max-width: 900px) {
+      .workspace {
+        flex-direction: column;
+      }
+      .form-window {
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+
+<div class="workspace">
+  <div class="window form-window">
+    <div class="window-header">
+      <span>InsertFormVipiska</span>
+      <span class="window-controls">_ □ ×</span>
+    </div>
+    <div class="form-body">
+      <div class="form-row">
+        <label for="part-name">Деталь:</label>
+        <input type="text" id="part-name" list="parts-list" placeholder="Введите название">
+        <datalist id="parts-list"></datalist>
+      </div>
+      <div class="form-row">
+        <label for="part-qty">Количество:</label>
+        <input type="number" id="part-qty" min="1" value="1">
+      </div>
+      <div class="form-row">
+        <label for="part-sum">Сумма:</label>
+        <input type="number" id="part-sum" step="0.01" min="0" value="0.00">
+      </div>
+      <div class="form-row">
+        <label for="part-date">Дата выписки:</label>
+        <input type="date" id="part-date">
+      </div>
+
+      <div class="btn-group">
+        <button class="btn btn-add" onclick="addItem()">Добавить</button>
+        <button class="btn" onclick="updateItem()">Изменить</button>
+        <button class="btn btn-delete" onclick="deleteItem()">Удалить</button>
+      </div>
+      <p class="hint">Нажмите на любую строку в таблице справа, чтобы загрузить её данные в форму для изменения или удаления.</p>
+    </div>
+  </div>
+
+  <div class="window table-window">
+    <div class="window-header">
+      <span>WorkWindow</span>
+      <span class="window-controls">_ □ ×</span>
+    </div>
+    <div class="toolbar">
+      <input type="text" class="search-input" id="search" placeholder="Поиск по наименованию..." oninput="renderTable()">
+      <div class="totals">
+        Позиций: <span id="total-rows">0</span>
+        Всего шт: <span id="total-qty">0</span>
+        Общая сумма: <span id="total-sum">0.00</span> ₽
+      </div>
+    </div>
+    <table>
+      <thead>
+        <tr>
+          <th class="row-indicator"></th>
+          <th>Наименование_детали</th>
+          <th>Количество</th>
+          <th>Сумма</th>
+          <th>Дата_выписки</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+  const defaultData = [
+    { id: 1, name: "Аккумулятор Exide EB620", qty: 1, sum: 5865.00, date: "2022-11-01" },
+    { id: 2, name: "Ареометр для электролита Avg 10-2701", qty: 10, sum: 1930.00, date: "2022-10-13" },
+    { id: 3, name: "Фара дополнительного освещения Skyway S07201017", qty: 4, sum: 2216.00, date: "2022-09-23" },
+    { id: 4, name: "Хомут крепления глушителя Jp Group 1121401200", qty: 6, sum: 2070.00, date: "2022-11-07" },
+    { id: 5, name: "Гофра выхлопной системы EuroEx 45X200/3", qty: 8, sum: 4865.00, date: "2022-10-28" },
+    { id: 6, name: "Предохранитель Airline AFU-M-02", qty: 6, sum: 360.00, date: "2022-11-04" },
+    { id: 7, name: "Реле Meat&Doria 73232001", qty: 16, sum: 7600.00, date: "2022-09-08" },
+    { id: 8, name: "Резинка стеклоочистителя Autogur AG710LWBP", qty: 30, sum: 3870.00, date: "2022-08-18" },
+    { id: 9, name: "Пусковое устройство Airline AEA8000", qty: 10, sum: 30270.00, date: "2022-08-10" },
+    { id: 10, name: "Клемма Startvolt SBT 008", qty: 20, sum: 6300.00, date: "2022-07-26" },
+    { id: 11, name: "Хомут Airline ACT-N-21", qty: 100, sum: 2600.00, date: "2022-07-05" }
+  ];
+
+  let items = JSON.parse(localStorage.getItem("sklad_items")) || defaultData;
+  let selectedId = null;
+
+  document.getElementById("part-date").valueAsDate = new Date();
+
+  function saveToStorage() {
+    localStorage.setItem("sklad_items", JSON.stringify(items));
+  }
+
+  function formatDate(isoDate) {
+    if (!isoDate) return "";
+    const [y, m, d] = isoDate.split("-");
+    return `${d}.${m}.${y.slice(2)}`;
+  }
+
+  function renderTable() {
+    const tbody = document.getElementById("table-body");
+    const searchQuery = document.getElementById("search").value.toLowerCase();
+    const datalist = document.getElementById("parts-list");
+
+    tbody.innerHTML = "";
+    datalist.innerHTML = "";
+
+    const uniqueNames = [...new Set(items.map(i => i.name))];
+    uniqueNames.forEach(name => {
+      const opt = document.createElement("option");
+      opt.value = name;
+      datalist.appendChild(opt);
+    });
+
+    let totalQty = 0;
+    let totalSum = 0;
+    let visibleCount = 0;
+
+    items.forEach(item => {
+      if (!item.name.toLowerCase().includes(searchQuery)) return;
+
+      visibleCount++;
+      totalQty += Number(item.qty);
+      totalSum += Number(item.sum);
+
+      const tr = document.createElement("tr");
+      if (item.id === selectedId) tr.classList.add("selected");
+
+      tr.innerHTML = `
+        <td class="row-indicator">${item.id === selectedId ? "▸" : ""}</td>
+        <td>${item.name}</td>
+        <td>${item.qty}</td>
+        <td>${Number(item.sum).toFixed(2)}</td>
+        <td>${formatDate(item.date)}</td>
+      `;
+
+      tr.onclick = () => selectRow(item);
+      tbody.appendChild(tr);
+    });
+
+    document.getElementById("total-rows").textContent = visibleCount;
+    document.getElementById("total-qty").textContent = totalQty;
+    document.getElementById("total-sum").textContent = totalSum.toLocaleString("ru-RU", {
+      minimumFractionDigits: 2,
+      maximumFractionDigits: 2
+    });
+  }
+
+  function selectRow(item) {
+    selectedId = item.id;
+    document.getElementById("part-name").value = item.name;
+    document.getElementById("part-qty").value = item.qty;
+    document.getElementById("part-sum").value = Number(item.sum).toFixed(2);
+    document.getElementById("part-date").value = item.date;
+    renderTable();
+  }
+
+  function getFormValues() {
+    const name = document.getElementById("part-name").value.trim();
+    const qty = parseInt(document.getElementById("part-qty").value, 10);
+    const sum = parseFloat(document.getElementById("part-sum").value);
+    const date = document.getElementById("part-date").value;
+
+    if (!name) {
+      alert("Введите наименование детали!");
+      return null;
+    }
+    if (isNaN(qty) || qty < 0) {
+      alert("Укажите корректное количество!");
+      return null;
+    }
+    if (isNaN(sum) || sum < 0) {
+      alert("Укажите корректную сумму!");
+      return null;
+    }
+    if (!date) {
+      alert("Выберите дату выписки!");
+      return null;
+    }
+    return { name, qty, sum, date };
+  }
+
+  function addItem() {
+    const data = getFormValues();
+    if (!data) return;
+
+    const newItem = {
+      id: Date.now(),
+      ...data
+    };
+
+    items.push(newItem);
+    selectedId = newItem.id;
+    saveToStorage();
+    renderTable();
+  }
+
+  function updateItem() {
+    if (!selectedId) {
+      alert("Сначала выберите строку в таблице справа!");
+      return;
+    }
+    const data = getFormValues();
+    if (!data) return;
+
+    const index = items.findIndex(i => i.id === selectedId);
+    if (index !== -1) {
+      items[index] = { id: selectedId, ...data };
+      saveToStorage();
+      renderTable();
+    }
+  }
+
+  function deleteItem() {
+    if (!selectedId) {
+      alert("Выберите строку в таблице для удаления!");
+      return;
+    }
+    items = items.filter(i => i.id !== selectedId);
+    selectedId = null;
+    document.getElementById("part-name").value = "";
+    document.getElementById("part-qty").value = 1;
+    document.getElementById("part-sum").value = "0.00";
+    saveToStorage();
+    renderTable();
+  }
+
+  renderTable();
+</script>
+</body>
+</html>
